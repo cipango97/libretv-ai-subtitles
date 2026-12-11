@@ -26,7 +26,7 @@ export function parsePlaylist(text, base) {
   if (!lines.includes('#EXT-X-ENDLIST') || !segments.length) throw Error('仅支持完整 HLS 点播列表');
   return {variants:[],segments};
 }
-export function groupSegments(segments, seconds=24) {
+export function groupSegments(segments, seconds=8) {
   const groups=[]; let group=[];
   for (const s of segments) { if (s.end-s.start>35) throw Error('单分片过长'); if(group.length && s.end-group[0].start>35) {groups.push(group);group=[];} group.push(s); if(s.end-group[0].start>=seconds){groups.push(group);group=[];} }
   if(group.length)groups.push(group); return groups;
@@ -41,7 +41,7 @@ import {parsePlaylist,groupSegments} from './ai-hls.mjs';
 let sessionToken='';
 const LANGUAGES=[["auto", "自动识别"], ["ja", "日语"], ["en", "英语"], ["ko", "韩语"], ["th", "泰语"], ["zh", "中文"], ["vi", "越南语"], ["id", "印尼语"], ["ms", "马来语"], ["tl", "菲律宾语"], ["fr", "法语"], ["de", "德语"], ["es", "西班牙语"], ["pt", "葡萄牙语"], ["it", "意大利语"], ["ru", "俄语"], ["hi", "印地语"], ["ar", "阿拉伯语"], ["tr", "土耳其语"], ["nl", "荷兰语"], ["pl", "波兰语"], ["uk", "乌克兰语"], ["sv", "瑞典语"], ["el", "希腊语"], ["he", "希伯来语"]];
 let sessionLanguage='auto';
-const MAX=16*1024*1024;
+const MAX=24*1024*1024;
 const proxy=u=>'/api/proxy?url='+encodeURIComponent(u);
 async function fetchMedia(url,signal){
   const target=new URL(url,location.href);
@@ -60,7 +60,7 @@ async function bounded(r,limit){
 async function playlist(url,signal){
   for(let i=0;i<4;i++){
     const r=await fetchMedia(url,signal);
-    const text=await (await bounded(r,2*1024*1024)).text();
+    const text=await (await bounded(r,4*1024*1024)).text();
     const p=parsePlaylist(text,r.url||new URL(url,location.href).href);
     if(p.segments.length)return groupSegments(p.segments);
     url=p.variants[0].url;
@@ -126,7 +126,7 @@ import {spawn} from 'node:child_process';
 import {createHash,timingSafeEqual} from 'node:crypto';
 export const runtime='nodejs';
 export const dynamic='force-dynamic';
-const MAX=16*1024*1024, API='https://api.groq.com/openai/v1';
+const MAX=24*1024*1024, API='https://api.groq.com/openai/v1';
 const LANGUAGES=new Set(["auto", "ja", "en", "ko", "th", "zh", "vi", "id", "ms", "tl", "fr", "de", "es", "pt", "it", "ru", "hi", "ar", "tr", "nl", "pl", "uk", "sv", "el", "he"]);
 let busy=false, day='', used=0, last=0;
 const digest=s=>createHash('sha256').update(s).digest();
